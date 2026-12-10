@@ -216,11 +216,9 @@
   tr.provisoire td { color: var(--muted); }
   tr.provisoire td.elo, tr.provisoire td.pos, tr.provisoire td.neg { color: var(--muted); }
   tr.provisoire td.joueur { font-weight: 500; }
-  tr.provisoire td:not(.mj) { opacity: .5; }
+  tr.provisoire td { opacity: .5; }
   tr.provisoire .photo, tr.provisoire .pastille, tr.provisoire .serie { filter: grayscale(1); }
   tr.provisoire .mvt { display: none; }
-  td.mj small { font-size: 11px; color: var(--muted); font-weight: 400; }
-  tr.provisoire td.mj { color: var(--text); font-weight: 600; }
   .legende { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
   .legende .echantillon { flex: none; width: 22px; height: 12px; border-radius: 3px; margin-top: 2px; background: var(--line); border: 1px solid var(--muted); opacity: .7; }
   .legende[hidden] { display: none; }
@@ -405,7 +403,7 @@ var CONFIG = {
   finSaison: '2027-01-15T20:00:00+01:00',
   nomSaison: 'Saison 1',
   matchsMin: 15,             // en dessous, la ligne du joueur est grisée (classement provisoire)
-  serieMin: 5,               // victoires (🔥) ou défaites (❄️) d'affilée pour afficher un symbole
+  serieMin: 3,               // victoires (🔥) ou défaites (❄️) d'affilée pour afficher un symbole
   rafraichissementMinutes: 5
 };
 
@@ -832,7 +830,7 @@ function afficher(classement, matchs, demo) {
         '<td class="rang">' + (joue ? (i + 1) + (anciensRangs ? badgeMouvement(anciensRangs[nom], i + 1) : '') : '–') + '</td>' +
         '<td class="g joueur"><span class="ident">' + photo(j['Joueur'], 30) + '<span class="txt">' + echapper(j['Joueur']) + badgeSerie(forme[nom]) + '</span><span class="chevron" aria-hidden="true">▾</span></span></td>' +
         '<td class="elo">' + (joue ? Math.round(nombre(j['ELO'])) : '–') + '</td>' +
-        '<td class="mj">' + mj + (provisoire ? '<small>/' + CONFIG.matchsMin + '</small>' : '') + '</td>' +
+        '<td>' + mj + '</td>' +
         '<td>' + (nombre(j['Victoires']) || 0) + '</td>' +
         '<td>' + (nombre(j['Nuls']) || 0) + '</td>' +
         '<td>' + (nombre(j['Défaites']) || 0) + '</td>' +
