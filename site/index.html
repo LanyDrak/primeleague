@@ -212,6 +212,16 @@
   .pastille.V { background: var(--win); } .pastille.N { background: var(--draw); } .pastille.D { background: var(--loss); }
   .inactif td { color: var(--muted); }
   .inactif td.elo { color: var(--muted); }
+  /* Joueurs sous le minimum de matchs (CONFIG.matchsMin) : ligne grisée, classement provisoire */
+  tr.provisoire td { color: var(--muted); }
+  tr.provisoire td.elo, tr.provisoire td.pos, tr.provisoire td.neg { color: var(--muted); }
+  tr.provisoire td.joueur { font-weight: 500; }
+  tr.provisoire td { opacity: .5; }
+  tr.provisoire .photo, tr.provisoire .pastille, tr.provisoire .serie { filter: grayscale(1); }
+  tr.provisoire .mvt { display: none; }
+  .legende { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legende .echantillon { flex: none; width: 22px; height: 12px; border-radius: 3px; margin-top: 2px; background: var(--line); border: 1px solid var(--muted); opacity: .7; }
+  .legende[hidden] { display: none; }
 
   /* Fiche joueur dépliable */
   tr.ligne { cursor: pointer; }
@@ -362,6 +372,7 @@
         <tbody id="classement"></tbody>
       </table>
     </div>
+    <p class="legende" id="legende" hidden></p>
   </section>
 
   <section>
@@ -391,7 +402,8 @@ var CONFIG = {
   // Fin de la saison 1 : vendredi 15 janvier 2027 à 20 h, heure de Paris (+01:00 en hiver)
   finSaison: '2027-01-15T20:00:00+01:00',
   nomSaison: 'Saison 1',
-  serieMin: 5,               // victoires (🔥) ou défaites (❄️) d'affilée pour afficher un symbole
+  matchsMin: 15,             // en dessous, la ligne du joueur est grisée (classement provisoire)
+  serieMin: 3,               // victoires (🔥) ou défaites (❄️) d'affilée pour afficher un symbole
   rafraichissementMinutes: 5
 };
 
@@ -805,16 +817,20 @@ function afficher(classement, matchs, demo) {
     tbody.innerHTML = '<tr><td colspan="10" class="vide">Aucun joueur pour le moment.</td></tr>';
   } else {
     tbody.innerHTML = liste.map(function (j, i) {
-      var joue = nombre(j['Matchs joués']) > 0;
+      var mj = nombre(j['Matchs joués']) || 0;
+      var joue = mj > 0;
+      var provisoire = joue && mj < CONFIG.matchsMin;
       var diff = nombre(j['Différence de buts']);
       var f = (forme[j['Joueur']] || []).slice(-5);
       var nom = j['Joueur'];
       var ouvert = !!joueursOuverts[nom];
-      return '<tr class="ligne' + (joue ? '' : ' inactif') + '" data-joueur="' + echapper(nom) + '" tabindex="0" aria-expanded="' + ouvert + '">' +
+      return '<tr class="ligne' + (joue ? '' : ' inactif') + (provisoire ? ' provisoire' : '') + '"' +
+        (provisoire ? ' title="Encore ' + (CONFIG.matchsMin - mj) + ' match' + (CONFIG.matchsMin - mj > 1 ? 's' : '') + ' à jouer pour être classé"' : '') +
+        ' data-joueur="' + echapper(nom) + '" tabindex="0" aria-expanded="' + ouvert + '">' +
         '<td class="rang">' + (joue ? (i + 1) + (anciensRangs ? badgeMouvement(anciensRangs[nom], i + 1) : '') : '–') + '</td>' +
         '<td class="g joueur"><span class="ident">' + photo(j['Joueur'], 30) + '<span class="txt">' + echapper(j['Joueur']) + badgeSerie(forme[nom]) + '</span><span class="chevron" aria-hidden="true">▾</span></span></td>' +
         '<td class="elo">' + (joue ? Math.round(nombre(j['ELO'])) : '–') + '</td>' +
-        '<td>' + (nombre(j['Matchs joués']) || 0) + '</td>' +
+        '<td>' + mj + '</td>' +
         '<td>' + (nombre(j['Victoires']) || 0) + '</td>' +
         '<td>' + (nombre(j['Nuls']) || 0) + '</td>' +
         '<td>' + (nombre(j['Défaites']) || 0) + '</td>' +
@@ -827,6 +843,11 @@ function afficher(classement, matchs, demo) {
         '<tr class="detail"' + (ouvert ? '' : ' hidden') + '><td colspan="10">' +
         ficheJoueur(nom, hist[nom] || [], donneesFiches.depart, liste) + '</td></tr>';
     }).join('');
+    var legende = document.getElementById('legende');
+    var nbProvisoires = actifs.filter(function (j) { return nombre(j['Matchs joués']) < CONFIG.matchsMin; }).length;
+    legende.hidden = !nbProvisoires;
+    legende.innerHTML = '<span class="echantillon" aria-hidden="true"></span>Lignes grisées : moins de ' + CONFIG.matchsMin +
+      ' matchs joués. Le classement de ces joueurs est provisoire et ne sera pas retenu en fin de saison.';
     tbody.querySelectorAll('tr.detail:not([hidden]) .courbe').forEach(function (c) {
       var n = c.getAttribute('data-joueur');
       dessinerCourbe(c, hist[n] || [], donneesFiches.depart);
